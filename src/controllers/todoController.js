@@ -17,7 +17,7 @@ export const getAllTodos = async (req, res, next) => {
       filter.name = { $regex: req.query.search, $options: "i" };
     }
 
-    //just checking if its ok
+    // just checking if its ok, again
 
     const page = Math.max(1, parseInt(req.query.page) || 1);
     const limit = Math.min(100, Math.max(1, parseInt(req.query.limit) || 10));
