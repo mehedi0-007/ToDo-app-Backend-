@@ -1,18 +1,21 @@
 import User from "../models/userModel.js";
+import RefreshToken from "../models/refreshTokenModel.js";
 import {
   generateAccessToken,
   generateRefreshToken,
   verifyRefreshToken,
   refreshCookieOptions,
+  getRefreshTokenExpiry,
 } from "../config/jwt.js";
-
 
 export const register = async (req, res, next) => {
   try {
     const { username, email, password } = req.body;
 
     if (!username || !email || !password) {
-      return res.status(400).json({ error: "username, email and password are required" });
+      return res
+        .status(400)
+        .json({ error: "username, email and password are required" });
     }
 
     const user = await User.create({ username, email, password });
@@ -25,7 +28,6 @@ export const register = async (req, res, next) => {
     next(err);
   }
 };
-
 
 export const login = async (req, res, next) => {
   try {
@@ -40,12 +42,21 @@ export const login = async (req, res, next) => {
       return res.status(401).json({ error: "Invalid email or password" });
     }
 
-    const tokenPayload = { id: user._id, role: user.role, username: user.username };
+    const tokenPayload = {
+      id: user._id,
+      role: user.role,
+      username: user.username,
+    };
 
     const accessToken = generateAccessToken(tokenPayload);
     const refreshToken = generateRefreshToken(tokenPayload);
 
-    
+    await RefreshToken.create({
+      token: refreshToken,
+      user: user._id,
+      expiresAt: getRefreshTokenExpiry(),
+    });
+
     res.cookie("refreshToken", refreshToken, refreshCookieOptions);
 
     res.status(200).json({
@@ -58,7 +69,6 @@ export const login = async (req, res, next) => {
   }
 };
 
-
 export const refresh = async (req, res, next) => {
   try {
     const token = req.cookies?.refreshToken;
@@ -68,6 +78,12 @@ export const refresh = async (req, res, next) => {
     }
 
     const decoded = verifyRefreshToken(token);
+
+    const storedToken = await RefreshToken.findOne({ token });
+    if (!storedToken) {
+      return res.status(403).json({ error: "Refresh token has been revoked" });
+    }
+
     const accessToken = generateAccessToken({
       id: decoded.id,
       role: decoded.role,
@@ -80,16 +96,25 @@ export const refresh = async (req, res, next) => {
   }
 };
 
+export const logout = async (req, res, next) => {
+  try {
+    const token = req.cookies?.refreshToken;
 
-export const logout = (req, res) => {
-  res.clearCookie("refreshToken", {
-    httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: "strict",
-  });
-  res.status(200).json({ message: "Logged out successfully" });
+    if (token) {
+      await RefreshToken.deleteOne({ token });
+    }
+
+    res.clearCookie("refreshToken", {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === "production",
+      sameSite: "strict",
+    });
+
+    res.status(200).json({ message: "Logged out successfully" });
+  } catch (err) {
+    next(err);
+  }
 };
-
 
 export const getMe = async (req, res, next) => {
   try {
