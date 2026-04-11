@@ -72,16 +72,11 @@ A production-ready REST API built with **Node.js**, **Express 5**, and **MongoDB
 ### Installation
 
 ```bash
-# 1. Clone the repository
 git clone <your-repo-url>
 cd Backend_new
 
 # 2. Install dependencies
 npm install
-
-# 3. Set up environment variables
-cp .env.example .env
-# Edit .env with your own values
 
 # 4. Start the server
 npm run dev       # development (nodemon)
@@ -91,27 +86,6 @@ npm start         # production
 ---
 
 ## Environment Variables
-
-Copy `.env.example` to `.env` and fill in your values:
-
-```env
-PORT=3000
-MONGO_URI=mongodb://localhost:27017/todo_app
-
-JWT_ACCESS_SECRET=your_strong_access_secret
-JWT_REFRESH_SECRET=your_strong_refresh_secret
-
-JWT_ACCESS_EXPIRES=15m
-JWT_REFRESH_EXPIRES=5d
-
-COOKIE_SECRET=your_strong_cookie_secret
-
-ALLOWED_ORIGINS=http://localhost:5173,http://localhost:3000
-
-NODE_ENV=development
-```
-
-> **Never commit your `.env` file.** It is already in `.gitignore`.
 
 ---
 
